@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinFlow - Unified Crypto & Finance Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* ---------- Background: galaxy image + overlay + animated stars ---------- */
+
+        /* Replace the URL below if you prefer a different galaxy image */
+        :root{
+            --bg-img: url('https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=2400&q=80');
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            color: #e0e0f0;
+            background-color: #0b0b14; /* fallback */
+            /* background layers: image -> nebula gradient overlay -> subtle darkening */
+            background-image:
+                linear-gradient(180deg, rgba(6,8,20,0.6), rgba(3,4,10,0.75)),
+                linear-gradient(120deg, rgba(88,28,135,0.08), rgba(27,78,224,0.06)),
+                var(--bg-img);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* Full-screen starfield (pure CSS) */
+        .starfield {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        /* use multiple pseudo-layers for depth */
+        .starfield::before,
+        .starfield::after,
+        .starfield .layer {
+            content: "";
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background-repeat: repeat;
+            opacity: 0.8;
+            mix-blend-mode: screen;
+        }
+
+        /* small distant stars */
+        .starfield::before {
+            background-image: radial-gradient(white 1px, rgba(255,255,255,0) 1px);
+            background-size: 4px 4px;
+            opacity: 0.35;
+            transform: translateZ(0);
+            animation: twinkle1 10s linear infinite;
+            filter: blur(0.2px);
+        }
+
+        /* medium stars */
+        .starfield::after {
+            background-image: radial-gradient(white 1.6px, rgba(255,255,255,0) 1.6px);
+            background-size: 30px 30px;
+            opacity: 0.22;
+            transform: translateZ(0);
+            animation: twinkle2 18s linear infinite;
+            filter: blur(0.6px);
+        }
+
+        /* faint nebula particles (soft glow) */
+        .starfield .layer {
+            background-image:
+                radial-gradient(ellipse at 20% 30%, rgba(255,120,200,0.05) 0%, rgba(255,120,200,0) 20%),
+                radial-gradient(ellipse at 80% 70%, rgba(120,160,255,0.04) 0%, rgba(120,160,255,0) 25%),
+                radial-gradient(ellipse at 50% 20%, rgba(100,20,220,0.03) 0%, rgba(100,20,220,0) 20%);
+            opacity: 0.9;
+            animation: slowDrift 45s linear infinite;
+            mix-blend-mode: screen;
+            filter: blur(18px);
+        }
+
+        @keyframes twinkle1 {
+            0% { opacity: 0.32; transform: translateY(0); }
+            50% { opacity: 0.45; transform: translateY(2px) scale(1.01); }
+            100% { opacity: 0.32; transform: translateY(0); }
+        }
+        @keyframes twinkle2 {
+            0% { opacity: 0.18; transform: translateX(0); }
+            50% { opacity: 0.30; transform: translateX(-3px) scale(1.02); }
+            100% { opacity: 0.18; transform: translateX(0); }
+        }
+        @keyframes slowDrift {
+            0% { transform: translate(0,0) scale(1); }
+            50% { transform: translate(-40px, 20px) scale(1.02); }
+            100% { transform: translate(0,0) scale(1); }
+        }
+
+        /* ---------- Glassmorphism & components ---------- */
+
+        /* Navbar and cards */
+        .glass-nav {
+            background-color: rgba(13, 13, 26, 0.75);
+            backdrop-filter: blur(8px) saturate(110%);
+            -webkit-backdrop-filter: blur(8px) saturate(110%);
+            border-bottom: 1px solid rgba(224, 224, 240, 0.06);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(6px) saturate(110%);
+            -webkit-backdrop-filter: blur(6px) saturate(110%);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+        }
+
+        /* CTA gradient */
+        .cta-gradient {
+            background: linear-gradient(90deg, #3b82f6, #9333ea);
+            box-shadow: 0 8px 30px rgba(59,130,246,0.14);
+            transition: all 0.18s ease-in-out;
+        }
+        .cta-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 40px rgba(16,185,129,0.12);
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+        }
+
+        /* small visual tweaks */
+        h1, h2, h3, h4 {
+            color: #f3f4f6;
+        }
+        p { color: rgba(227,230,242,0.88); }
+        a { color: inherit; }
+
+        /* responsive hero adjustments */
+        #hero h1 {
+            text-wrap: balance;
+        }
+
+        /* Footer small print */
+        footer small {
+            color: rgba(227,230,242,0.6);
+        }
+
+        /* Accessibility: increase contrast for important badges */
+        .badge-high {
+            background: rgba(16,185,129,0.12);
+            color: #10b981;
+        }
+
+        /* Utility to keep the hero mockup vertically centered on small screens */
+        @media (max-width: 640px){
+            .glass-card { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Starfield layers (kept off pointer events) -->
+    <div class="starfield" aria-hidden="true">
+        <div class="layer"></div>
+    </div>
+
+    <!-- 1. Sticky Navigation Bar -->
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-50 glass-nav">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <!-- Logo & Name -->
+            <a href="#" class="flex items-center space-x-2 text-xl font-bold tracking-wider text-blue-400">
+                <span class="w-6 h-6 text-emerald-400 drop-shadow-[0_0_5px_#10b981] font-bold text-lg">F</span>
+                <span>FinFlow</span>
+            </a>
+
+            <!-- Navigation Links -->
+            <nav class="flex space-x-8 text-sm font-medium">
+                <a href="#features" class="hover:text-emerald-400 transition">Features</a>
+                <a href="#pricing" class="hover:text-emerald-400 transition">Pricing</a>
+                <a href="#security" class="hover:text-emerald-400 transition">Security</a>
+                <a href="#faq" class="hover:text-emerald-400 transition">FAQ</a>
+                <a href="#auth" class="hover:text-emerald-400 transition">Contact</a>
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center space-x-4">
+                <a href="#auth" class="text-sm font-medium border border-white/30 px-4 py-2 rounded-lg hover:border-blue-400 hover:text-blue-400 transition hidden sm:block">Sign In</a>
+                <a href="#auth" class="cta-gradient text-sm font-semibold px-4 py-2 rounded-lg transition">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-24">
+        <!-- 2. Hero Section -->
+        <section id="hero" class="container mx-auto px-6 py-16 md:py-32">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <!-- Left Column -->
+                <div>
+                    <span class="inline-flex items-center space-x-2 text-xs font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-900/30 px-3 py-1 rounded-full mb-4 ring-1 ring-emerald-600/50">
+                        Crypto-first finance OS
+                        <span class="ml-1 text-xs">⚡</span>
+                    </span>
+
+                    <h1 class="text-4xl sm:text-6xl font-extrabold leading-tight mb-6">
+                        See your <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">crypto, DeFi, and cash</span> in one live dashboard.
+                    </h1>
+
+                    <p class="text-lg text-white/70 mb-8 max-w-lg">
+                        FinFlow connects your exchanges, wallets, and bank accounts to give you a <strong>real-time view of your net worth and risk</strong> – with institutional-grade security.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 mb-8">
+                        <a href="#auth" class="cta-gradient text-center font-semibold px-8 py-3 rounded-xl shadow-lg">Start free trial</a>
+                        <a href="#auth" class="text-center font-semibold border border-white/30 text-white px-8 py-3 rounded-xl hover:border-blue-400 hover:text-blue-400 transition">View live demo</a>
+                    </div>
+
+                    <p class="text-sm text-white/50">
+                        Trusted by <span class="text-white font-medium">2,000+ traders and funds</span> managing over <span class="text-white font-medium">$1.2B in assets.</span>
+                    </p>
+                </div>
+
+                <!-- Right Column: Dashboard Mockup -->
+                <div class="relative flex justify-center p-8">
+                    <div class="absolute inset-0 m-auto w-3/4 h-3/4 bg-purple-500/8 rounded-full blur-3xl -z-10"></div>
+
+                    <div class="glass-card p-6 rounded-2xl w-full max-w-lg shadow-2xl transition hover:shadow-blue-500/20">
+                        <!-- Dashboard Header -->
+                        <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+                            <h3 class="text-xl font-semibold">Unified Portfolio</h3>
+                            <span class="text-xs text-blue-400 border border-blue-400/50 px-2 py-1 rounded-full">Live Data</span>
+                        </div>
+
+                        <!-- Portfolio Balance -->
+                        <div class="mb-6">
+                            <p class="text-sm text-white/60">Current Balance (USD)</p>
+                            <h2 class="text-4xl font-bold text-emerald-400 drop-shadow-[0_0_5px_#10b981]">
+                                $8,750,345.12
+                            </h2>
+                            <p class="text-sm text-emerald-400 mt-1 flex items-center">
+                                <span class="w-4 h-4 mr-1">📈</span>
+                                +4.12% (30D)
+                            </p>
+                        </div>
+
+                        <!-- Allocation & Chart Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="bg-black/20 p-3 rounded-lg border border-white/10">
+                                <p class="text-xs text-white/60 mb-2">30D Performance</p>
+                                <div class="h-20 bg-gradient-to-r from-blue-400/50 to-blue-400/10 rounded-full relative overflow-hidden">
+                                    <div class="absolute h-full w-full flex items-end">
+                                        <div class="w-1/4 h-1/2 bg-blue-400/70"></div>
+                                        <div class="w-1/4 h-3/4 bg-blue-400/70"></div>
+                                        <div class="w-1/4 h-2/3 bg-blue-400/70"></div>
+                                        <div class="w-1/4 h-full bg-blue-400/70"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-black/20 p-3 rounded-lg border border-white/10">
+                                <p class="text-xs text-white/60 mb-2">Allocation</p>
+                                <div class="flex items-center justify-center space-x-2 h-20">
+                                    <div class="w-10 h-10 rounded-full bg-blue-400"></div>
+                                    <div class="text-xs space-y-1">
+                                        <p class="text-blue-400">Crypto (65%)</p>
+                                        <p class="text-emerald-400">DeFi (15%)</p>
+                                        <p class="text-purple-400">Cash (20%)</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Connected Accounts -->
+                        <div class="mt-6 pt-4 border-t border-white/10">
+                            <p class="text-sm text-white/60 mb-2">Connected Accounts</p>
+                            <div class="flex space-x-3">
+                                <span class="w-5 h-5 text-purple-400">🏛️</span>
+                                <span class="w-5 h-5 text-blue-400">💼</span>
+                                <span class="w-5 h-5 text-emerald-400">💳</span>
+                                <span class="text-sm text-white/50">+5 More</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Trust & Logos Strip -->
+        <section class="py-12 border-t border-b border-white/5">
+            <div class="container mx-auto px-6 text-center">
+                <p class="text-sm uppercase tracking-widest text-white/50 mb-6">Trusted by teams at:</p>
+                <div class="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-50">
+                    <span class="text-xl font-bold">DeFi Labs</span>
+                    <span class="text-xl font-bold">Orbit Capital</span>
+                    <span class="text-xl font-bold">Blocksmith</span>
+                    <span class="text-xl font-bold">Synergy Fund</span>
+                    <span class="text-xl font-bold">Apex Global</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Core Benefits Section -->
+        <section id="features" class="container mx-auto px-6 py-20 md:py-32">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">Built for serious crypto operators.</h2>
+                <p class="text-lg text-white/70 max-w-3xl mx-auto">Stop manually reconciling spreadsheets. FinFlow provides the clarity and control advanced investors need.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="glass-card p-6 rounded-xl hover:ring-2 hover:ring-blue-500/50 transition duration-300 group">
+                    <span class="w-8 h-8 text-blue-400 mb-4 group-hover:text-blue-300 transition text-2xl inline-block">📊</span>
+                    <h3 class="text-xl font-semibold mb-2">Unified Portfolio</h3>
+                    <p class="text-sm text-white/70">Connect exchanges, wallets, and bank accounts to see net worth, P&L, and exposure in one view.</p>
+                </div>
+
+                <div class="glass-card p-6 rounded-xl hover:ring-2 hover:ring-blue-500/50 transition duration-300 group">
+                    <span class="w-8 h-8 text-blue-400 mb-4 group-hover:text-blue-300 transition text-2xl inline-block">🛡️</span>
+                    <h3 class="text-xl font-semibold mb-2">Bank-Grade Security</h3>
+                    <p class="text-sm text-white/70">Hardware key support, role-based access, and audited custody partners. Your keys stay with you.</p>
+                </div>
+
+                <div class="glass-card p-6 rounded-xl hover:ring-2 hover:ring-blue-500/50 transition duration-300 group">
+                    <span class="w-8 h-8 text-blue-400 mb-4 group-hover:text-blue-300 transition text-2xl inline-block">📄</span>
+                    <h3 class="text-xl font-semibold mb-2">Instant Reporting</h3>
+                    <p class="text-sm text-white/70">One-click exports of tax reports, investor updates, and audit-ready statements.</p>
+                </div>
+
+                <div class="glass-card p-6 rounded-xl hover:ring-2 hover:ring-blue-500/50 transition duration-300 group">
+                    <span class="w-8 h-8 text-blue-400 mb-4 group-hover:text-blue-300 transition text-2xl inline-block">⚛️</span>
+                    <h3 class="text-xl font-semibold mb-2">DeFi & On-Chain Insights</h3>
+                    <p class="text-sm text-white/70">Track positions across major chains, protocols, and NFTs with clean analytics.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Live Stats / Metrics Strip -->
+        <section class="container mx-auto px-6 py-16">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 divide-x divide-white/10">
+                <div class="text-center p-4">
+                    <p class="text-4xl lg:text-5xl font-extrabold text-emerald-400 mb-2 drop-shadow-[0_0_5px_#10b981]">$1.2B+</p>
+                    <p class="text-sm text-white/70 uppercase tracking-wider">Assets Tracked</p>
+                </div>
+
+                <div class="text-center p-4">
+                    <p class="text-4xl lg:text-5xl font-extrabold text-blue-400 mb-2">11 min</p>
+                    <p class="text-sm text-white/70 uppercase tracking-wider flex items-center justify-center">
+                        Average setup time
+                        <span class="w-3 h-3 ml-1 text-emerald-400">▲</span>
+                    </p>
+                </div>
+
+                <div class="text-center p-4">
+                    <p class="text-4xl lg:text-5xl font-extrabold text-emerald-400 mb-2">4,300+</p>
+                    <p class="text-sm text-white/70 uppercase tracking-wider">Supported assets</p>
+                </div>
+
+                <div class="text-center p-4">
+                    <p class="text-4xl lg:text-5xl font-extrabold text-blue-400 mb-2">67 NPS</p>
+                    <p class="text-sm text-white/70 uppercase tracking-wider">Customer NPS</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Product Walkthrough -->
+        <section id="walkthrough" class="container mx-auto px-6 py-20 md:py-32">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">Your financial journey in four steps.</h2>
+                <p class="text-lg text-white/70 max-w-3xl mx-auto">From scattered assets to complete control—effortlessly.</p>
+            </div>
+
+            <div class="relative flex flex-col items-center md:flex-row md:justify-around">
+                <div class="hidden md:block absolute top-1/4 left-0 right-0 h-1 bg-blue-400/20 z-0"></div>
+
+                <div class="flex flex-col items-center text-center p-6 z-10 md:w-1/4">
+                    <div class="w-12 h-12 flex items-center justify-center rounded-full cta-gradient mb-4 text-white font-bold text-xl">1</div>
+                    <h3 class="text-xl font-semibold mb-2">Connect your accounts</h3>
+                    <p class="text-sm text-white/70">Securely link exchanges, wallets, and bank accounts using read-only API keys or secure signing.</p>
+                    <span class="w-12 h-12 text-blue-400/50 mt-4 text-3xl inline-block">🔗</span>
+                </div>
+
+                <div class="flex flex-col items-center text-center p-6 z-10 md:w-1/4">
+                    <div class="w-12 h-12 flex items-center justify-center rounded-full cta-gradient mb-4 text-white font-bold text-xl">2</div>
+                    <h3 class="text-xl font-semibold mb-2">Sync and categorize</h3>
+                    <p class="text-sm text-white/70">Our engine automatically imports and categorizes every transaction across all connected sources in real-time.</p>
+                    <span class="w-12 h-12 text-blue-400/50 mt-4 text-3xl inline-block">🔄</span>
+                </div>
+
+                <div class="flex flex-col items-center text-center p-6 z-10 md:w-1/4">
+                    <div class="w-12 h-12 flex items-center justify-center rounded-full cta-gradient mb-4 text-white font-bold text-xl">3</div>
+                    <h3 class="text-xl font-semibold mb-2">See the full picture</h3>
+                    <p class="text-sm text-white/70">Instantly view your net worth, P&L, allocation, and risk metrics in one clear, dynamic dashboard.</p>
+                    <span class="w-12 h-12 text-blue-400/50 mt-4 text-3xl inline-block">📈</span>
+                </div>
+
+                <div class="flex flex-col items-center text-center p-6 z-10 md:w-1/4">
+                    <div class="w-12 h-12 flex items-center justify-center rounded-full cta-gradient mb-4 text-white font-bold text-xl">4</div>
+                    <h3 class="text-xl font-semibold mb-2">Export and share</h3>
+                    <p class="text-sm text-white/70">Generate audit-ready reports, tax documents, or investor statements with a single, secure click.</p>
+                    <span class="w-12 h-12 text-blue-400/50 mt-4 text-3xl inline-block">⬇️</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Pricing Section -->
+        <section id="pricing" class="container mx-auto px-6 py-20 md:py-32">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">Simple pricing that scales with you.</h2>
+                <p class="text-lg text-white/70 max-w-3xl mx-auto">Start free, upgrade as your volume grows. No setup fees, no long-term contracts, cancel anytime.</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 items-stretch">
+                <div class="glass-card p-8 rounded-2xl flex flex-col">
+                    <h3 class="text-2xl font-bold mb-2">Starter</h3>
+                    <p class="text-white/70 mb-4">For individuals beginning to unify their assets.</p>
+                    <p class="text-5xl font-extrabold text-blue-400 mb-6">$0<span class="text-lg font-normal text-white/70">/month</span></p>
+
+                    <ul class="space-y-3 text-sm flex-grow">
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Up to $50k AUM</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> 5 connected accounts max</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Basic P&L reports</li>
+                        <li class="flex items-center text-white/50"><span class="w-4 h-4 mr-2">✕</span> Advanced Tax Reports</li>
+                        <li class="flex items-center text-white/50"><span class="w-4 h-4 mr-2">✕</span> Priority Support</li>
+                    </ul>
+
+                    <a href="#auth" class="mt-8 text-center border border-white/30 text-white px-6 py-3 rounded-xl hover:border-blue-400 hover:text-blue-400 transition">Start for Free</a>
+                </div>
+
+                <div class="glass-card p-8 rounded-2xl flex flex-col ring-4 ring-blue-500/50 relative shadow-xl shadow-blue-500/20 transform scale-105">
+                    <span class="absolute top-0 right-0 -mt-4 mr-4 text-xs font-semibold uppercase bg-emerald-600/80 px-3 py-1 rounded-full ring-1 ring-emerald-400">Most Popular</span>
+
+                    <h3 class="text-2xl font-bold mb-2 text-blue-400">Pro</h3>
+                    <p class="text-white/70 mb-4">Ideal for active traders and serious investors.</p>
+                    <p class="text-5xl font-extrabold text-emerald-400 mb-6">$99<span class="text-lg font-normal text-white/70">/month</span></p>
+
+                    <ul class="space-y-3 text-sm flex-grow">
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> <strong>Unlimited</strong> AUM</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Unlimited connected accounts</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> All P&L and metrics</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> <strong>Advanced Tax Reports</strong></li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Priority email support</li>
+                    </ul>
+
+                    <a href="#auth" class="mt-8 text-center cta-gradient font-semibold px-6 py-3 rounded-xl">Upgrade to Pro</a>
+                </div>
+
+                <div class="glass-card p-8 rounded-2xl flex flex-col">
+                    <h3 class="text-2xl font-bold mb-2">Institutional</h3>
+                    <p class="text-white/70 mb-4">For funds, trusts, and multi-entity organizations.</p>
+                    <p class="text-5xl font-extrabold text-purple-400 mb-6">Custom</p>
+
+                    <ul class="space-y-3 text-sm flex-grow">
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Everything in Pro</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Multi-user and role-based access</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Multi-entity/legal reporting</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Dedicated account manager</li>
+                        <li class="flex items-center"><span class="w-4 h-4 mr-2 text-emerald-400">✓</span> Custom integrations (API)</li>
+                    </ul>
+
+                    <a href="#auth" class="mt-8 text-center border border-white/30 text-white px-6 py-3 rounded-xl hover:border-purple-400 hover:text-purple-400 transition">Talk to Sales</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Security & Compliance Section -->
+        <section id="security" class="container mx-auto px-6 py-20 md:py-32 border-t border-white/5">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-3xl sm:text-4xl font-bold mb-4">Security you can actually verify.</h2>
+                    <p class="text-lg text-white/70 mb-8">We know security is non-negotiable. FinFlow is designed from the ground up to never hold your private keys or give us control over your assets. We only require read-only access.</p>
+
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <span class="w-6 h-6 mr-3 mt-1 text-emerald-400 shrink-0 text-xl">🔑</span>
+                            <p class="text-base font-semibold">Optional Hardware Key & 2FA Support</p>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="w-6 h-6 mr-3 mt-1 text-emerald-400 shrink-0 text-xl">🔒</span>
+                            <p class="text-base font-semibold">Encryption at Rest and In Transit</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="glass-card p-4 rounded-xl">
+                        <h4 class="font-semibold text-blue-300">Read-Only Exchange Connections</h4>
+                        <p class="text-sm text-white/70">We only use API connections that <strong>cannot</strong> execute trades or withdrawals. We never store your private keys.</p>
+                    </div>
+                    <div class="glass-card p-4 rounded-xl">
+                        <h4 class="font-semibold text-blue-300">SOC 2 Type II Compliance</h4>
+                        <p class="text-sm text-white/70">Our systems are regularly audited by third parties to ensure we meet bank-grade security and compliance standards.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. Testimonials -->
+        <section class="container mx-auto px-6 py-20 md:py-32">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">What our users say.</h2>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="glass-card p-6 rounded-2xl relative border-l-4 border-blue-400">
+                    <span class="w-8 h-8 text-blue-400/50 absolute top-4 right-4 text-3xl">”</span>
+                    <p class="italic text-lg mb-4">“FinFlow saved my fund hundreds of hours in reporting this year. The tax export feature alone is worth the subscription.”</p>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center text-sm font-bold">MS</div>
+                        <div>
+                            <p class="font-semibold">Mara Singh</p>
+                            <p class="text-sm text-white/50">Partner at ZeroDay Capital</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl relative border-l-4 border-emerald-400">
+                    <span class="w-8 h-8 text-emerald-400/50 absolute top-4 right-4 text-3xl">”</span>
+                    <p class="italic text-lg mb-4">“Finally, a tool that respects the complexity of DeFi without sacrificing the clean interface I expect from a premium product.”</p>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-sm font-bold">AK</div>
+                        <div>
+                            <p class="font-semibold">Alex Kim</p>
+                            <p class="text-sm text-white/50">Crypto Trader & Investor</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl relative border-l-4 border-purple-400">
+                    <span class="w-8 h-8 text-purple-400/50 absolute top-4 right-4 text-3xl">”</span>
+                    <p class="italic text-lg mb-4">“The real-time P&L across my entire stack is game-changing. It's the only dashboard I use now.”</p>
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-blue-400 rounded-full flex items-center justify-center text-sm font-bold">DL</div>
+                        <div>
+                            <p class="font-semibold">Daniel Lee</p>
+                            <p class="text-sm text-white/50">Founder & Investor</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 10. FAQ -->
+        <section id="faq" class="container mx-auto px-6 py-20 md:py-32 border-t border-white/5">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl sm:text-4xl font-bold mb-4">Frequently Asked Questions.</h2>
+                <p class="text-lg text-white/70 max-w-2xl mx-auto">Answers to common questions. Still curious? <a href="#auth" class="text-blue-400 hover:underline">Contact us</a>.</p>
+            </div>
+
+            <div id="faq-accordion" class="max-w-4xl mx-auto space-y-4">
+                <div class="glass-card p-5 rounded-xl transition duration-300">
+                    <div class="w-full text-left flex justify-between items-start text-lg font-semibold">
+                        Is FinFlow a wallet or an exchange?
+                    </div>
+                    <div class="mt-3 text-white/70">
+                        <p class="pt-2 border-t border-white/10">No. FinFlow is a portfolio tracker and reporting tool. We are non-custodial and are only granted read-only access to your accounts. You maintain full control of your assets at all times.</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-xl transition duration-300">
+                    <div class="w-full text-left flex justify-between items-start text-lg font-semibold">
+                        How do you keep my data secure?
+                    </div>
+                    <div class="mt-3 text-white/70">
+                        <p class="pt-2 border-t border-white/10">We use AES-256 encryption, comply with SOC 2 standards, and all API keys are read-only. We do not have permission to execute trades or transfers, ensuring zero risk to your funds.</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-xl transition duration-300">
+                    <div class="w-full text-left flex justify-between items-start text-lg font-semibold">
+                        Do you support DeFi and NFTs?
+                    </div>
+                    <div class="mt-3 text-white/70">
+                        <p class="pt-2 border-t border-white/10">Yes, we track positions across major EVM chains and protocols (like Uniswap, Aave, etc.) and provide aggregated NFT value tracking using market price feeds.</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-xl transition duration-300">
+                    <div class="w-full text-left flex justify-between items-start text-lg font-semibold">
+                        Can I export my transactions for tax filing?
+                    </div>
+                    <div class="mt-3 text-white/70">
+                        <p class="pt-2 border-t border-white/10">Absolutely. Pro and Institutional plans include one-click exports formatted for major crypto tax software and customizable for direct accountant submission.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 11. Final CTA -->
+        <section id="cta-final" class="py-20 md:py-24 bg-gradient-to-r from-[#1c1c30] to-[#0d0d1a] relative overflow-hidden">
+            <div class="absolute inset-0 m-auto w-1/2 h-1/2 bg-blue-500/10 rounded-full blur-3xl -z-10"></div>
+
+            <div class="container mx-auto px-6 text-center relative z-10">
+                <h2 class="text-4xl sm:text-5xl font-extrabold mb-4">
+                    Ready to see all your assets in one live view?
+                </h2>
+                <p class="text-xl text-white/70 mb-8 max-w-3xl mx-auto">
+                    Connect your first exchange or wallet and get a complete portfolio picture in under 2 minutes.
+                </p>
+                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 justify-center mb-2">
+                    <a href="#auth" class="cta-gradient font-semibold px-8 py-4 rounded-xl shadow-2xl shadow-blue-500/30">Start free trial</a>
+                    <a href="#auth" class="text-center font-semibold border border-white/30 text-white px-8 py-4 rounded-xl hover:border-emerald-400 hover:text-emerald-400 transition">Talk to sales</a>
+                </div>
+                <p class="text-sm text-white/50 mt-4">No credit card required</p>
+            </div>
+        </section>
+
+        <!-- 12. Auth & Footer -->
+        <section id="auth" class="bg-[#121223] py-20 md:py-32 border-t border-white/5">
+            <div class="container mx-auto px-6 grid md:grid-cols-2 gap-12">
+                <div class="max-w-lg mx-auto w-full glass-card p-8 rounded-2xl shadow-2xl">
+                    <h2 class="text-3xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">Sign In</h2>
+                    <p class="text-white/70 mb-8">Access your unified financial dashboard.</p>
+
+                    <form action="#auth" method="post" class="space-y-6">
+                        <div>
+                            <label for="signin-email" class="block text-sm font-medium text-white/70 mb-2">Email Address</label>
+                            <input type="email" id="signin-email" name="email" required placeholder="you@example.com"
+                                class="w-full p-3 rounded-xl bg-black/30 border border-white/10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        </div>
+                        <div>
+                            <label for="signin-password" class="block text-sm font-medium text-white/70 mb-2">Password</label>
+                            <input type="password" id="signin-password" name="password" required placeholder="••••••••"
+                                class="w-full p-3 rounded-xl bg-black/30 border border-white/10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        </div>
+
+                        <button type="submit" class="w-full cta-gradient font-semibold px-6 py-3 rounded-xl shadow-lg">
+                            Sign In to FinFlow
+                        </button>
+                    </form>
+                    <p class="text-center text-sm text-white/50 mt-4">
+                        Forgot password? <a href="#auth" class="text-blue-400 hover:underline font-semibold">Reset here</a>
+                    </p>
+                </div>
+
+                <div class="max-w-lg mx-auto w-full glass-card p-8 rounded-2xl shadow-2xl">
+                    <h2 class="text-3xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400">Start Your Free Trial</h2>
+                    <p class="text-white/70 mb-8">Create an account and gain immediate access.</p>
+
+                    <form action="#auth" method="post" class="space-y-6">
+                        <div>
+                            <label for="signup-email" class="block text-sm font-medium text-white/70 mb-2">Email Address</label>
+                            <input type="email" id="signup-email" name="email" required placeholder="newuser@example.com"
+                                class="w-full p-3 rounded-xl bg-black/30 border border-white/10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        </div>
+                        <div>
+                            <label for="signup-password" class="block text-sm font-medium text-white/70 mb-2">Create Password</label>
+                            <input type="password" id="signup-password" name="password" required placeholder="••••••••"
+                                class="w-full p-3 rounded-xl bg-black/30 border border-white/10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200">
+                        </div>
+
+                        <button type="submit" class="w-full cta-gradient font-semibold px-6 py-3 rounded-xl shadow-lg">
+                            Sign Up and Start Trial
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-white/50 mt-4">
+                        Already have an account? <a href="#auth" class="text-blue-400 hover:underline font-semibold">Sign In below</a>
+                    </p>
+                </div>
+            </div>
+
+            <div class="container mx-auto px-6 mt-16 border-t border-white/5 pt-10">
+                <div class="flex flex-col md:flex-row justify-between items-center text-center md:text-left text-sm text-white/50">
+                    <p>© 2026 FinFlow, Inc. All rights reserved.</p>
+
+                    <div class="flex flex-wrap justify-center space-x-6 mt-4 md:mt-0">
+                        <a href="#" class="hover:text-white transition">Status</a>
+                        <a href="#security" class="hover:text-white transition">Security</a>
+                        <a href="#" class="hover:text-white transition">Privacy</a>
+                        <a href="#" class="hover:text-white transition">Terms</a>
+                        <a href="#auth" class="hover:text-white transition">Contact</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- No JS required; file is fully functional as static HTML/CSS -->
+</body>
+</html>

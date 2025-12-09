@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forms</title>
+</head>
+<body style="background-color: #000000; color: rgb(250, 255, 200);">
+    
+    <form action="second.html" method="get">
+        First Name : <input type="text" name="firstname">
+        <br><br>
+
+        Last Name : <input type="text" name="lastname">
+        <br><br>
+
+        Password : <input type="password" name="password">
+        <br><br>
+
+        <label for="textarea">TEXT AREA</label> 
+        <textarea id="textarea" name="message" minlength="3" maxlength="20"></textarea>
+        <br><br>
+
+        C++: <input type="checkbox" name="lang" value="C++">
+        Java: <input type="checkbox" name="lang" value="Java">
+        C#: <input type="checkbox" name="lang" value="C#">
+        <br><br>
+
+        UPLOAD : <input type="file" name="file">
+        <br><br>
+
+        Button : <input type="button" value="OK">
+        <br><br>
+
+        <input type="radio" name="favlang" value="C++"> C++
+        <input type="radio" name="favlang" value="Java"> Java
+        <input type="radio" name="favlang" value="C#"> C# 
+        <br><br>
+
+        <!-- select box -->
+        SELECT LANGUAGE :
+        <select name="dropdown" id="">
+            <option value="C++">C++</option>
+            <option value="Java">Java</option>
+            <option value="C">C</option>
+            <option value="Python" selected>Python</option>
+        </select>
+        <br><br>
+
+        <!-- submit and reset buttons -->
+        <input type="submit" value="Submit">
+        <input type="reset" value="Reset">
+
+         <img src="Screenshot 2025-04-18 122219.png" alt="Screenshot" width="600" height="400">
+
+    </form>
+    <br>
+    
+</body>
+</html>
