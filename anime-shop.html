@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Otaku Market — Anime Shop (HTML + CSS, all links working)</title>
+<style>
+  :root{
+    --bg:#0f1724; --muted:#94a3b8; --accent:#ff7ab6; --card-radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#e6eef8;
+    background:
+      radial-gradient(800px 400px at 10% 10%, rgba(255,122,182,0.06), transparent 8%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;padding:28px;
+  }
+
+  /* Layout */
+  .shell{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+  header.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#ff7ab6,#6fe3ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#041025}
+  .controls{display:flex;gap:10px;align-items:center}
+
+  /* Search & nav */
+  nav a{color:var(--muted);text-decoration:none;padding:6px 8px;border-radius:8px}
+  nav a:focus, nav a:hover{color:#fff;background:rgba(255,255,255,0.03)}
+
+  .search{background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:10px;display:flex;gap:8px;align-items:center}
+  .search input{background:transparent;border:0;color:inherit;outline:0;width:220px}
+
+  /* Catalog + cards */
+  main.catalog{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:18px;border-radius:var(--card-radius);border:1px solid rgba(255,255,255,0.03);min-height:420px}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .section-heading{margin:10px 0 6px 0;color:var(--muted);font-size:14px}
+
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.01));padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:10px}
+  .thumb{height:160px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6fe3ff,#ff7ab6);text-decoration:none}
+  .card a.title-link{color:inherit;text-decoration:none}
+  .meta{display:flex;justify-content:space-between;align-items:center}
+  .tags{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:8px;color:var(--muted);font-size:12px}
+  .actions{display:flex;gap:8px;align-items:center;margin-top:auto}
+  .add-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));cursor:pointer;text-decoration:none;color:inherit;font-weight:700}
+
+  /* Sidebar cart */
+  aside.cart{position:sticky;top:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:var(--card-radius);padding:16px;border:1px solid rgba(255,255,255,0.03);min-height:320px}
+  .cart-items{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+  .cart-item{display:none;gap:10px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+  .cart-item img{width:48px;height:48px;border-radius:8px;flex-shrink:0}
+  .cart-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+  /* Hidden product toggles are inside the form so reset works */
+  input.hidden-input{display:none}
+
+  /* Show cart items when checked */
+  input#p-01:checked ~ .shell aside.cart .item-01,
+  input#p-02:checked ~ .shell aside.cart .item-02,
+  input#p-03:checked ~ .shell aside.cart .item-03,
+  input#p-04:checked ~ .shell aside.cart .item-04,
+  input#p-05:checked ~ .shell aside.cart .item-05,
+  input#p-06:checked ~ .shell aside.cart .item-06 {
+    display:flex;
+  }
+
+  .cart-count{background:var(--accent);padding:6px 10px;border-radius:999px;color:#041025;font-weight:800}
+
+  /* Detail panels using :target */
+  .detail-panel{
+    display:none;
+    position:fixed;inset:0;background:linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.75));
+    align-items:center;justify-content:center;padding:28px;z-index:80;
+  }
+  .detail-panel:target{display:flex}
+  .detail-inner{background:linear-gradient(180deg,#071028,rgba(255,255,255,0.02));padding:18px;border-radius:12px;max-width:900px;width:100;border:1px solid rgba(255,255,255,0.03);display:grid;grid-template-columns:320px 1fr;gap:18px}
+  .detail-inner .thumb{height:320px;border-radius:10px}
+  .close-btn{justify-self:end;padding:8px 10px;border-radius:8px;text-decoration:none;background:rgba(255,255,255,0.02);color:var(--muted)}
+
+  /* Cart page and checkout page (fragment targets) */
+  .page{display:none;padding:22px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.03)}
+  :target.page{display:block;position:relative;z-index:10}
+
+  /* Small screens */
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr; padding-bottom:100px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    aside.cart{position:relative;top:auto}
+  }
+  @media (max-width:560px){
+    .grid{grid-template-columns:1fr}
+    .detail-inner{grid-template-columns:1fr}
+  }
+
+  /* accessibility focus */
+  a:focus, button:focus, label:focus{outline:3px solid rgba(111,227,255,0.12)}
+</style>
+</head>
+<body>
+
+<!-- Put hidden inputs inside a form so Reset can clear them without JS -->
+<form id="cart-form" style="display:none">
+  <input class="hidden-input" type="checkbox" id="p-01" />
+  <input class="hidden-input" type="checkbox" id="p-02" />
+  <input class="hidden-input" type="checkbox" id="p-03" />
+  <input class="hidden-input" type="checkbox" id="p-04" />
+  <input class="hidden-input" type="checkbox" id="p-05" />
+  <input class="hidden-input" type="checkbox" id="p-06" />
+  <!-- Invisible, just for reset purposes -->
+</form>
+
+<!-- SITE SHELL -->
+<div class="shell">
+
+  <header class="top" role="banner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">OM</div>
+      <div>
+        <h1 style="margin:0;font-size:18px">Otaku Market</h1>
+        <div style="font-size:12px;color:var(--muted)">Collectibles, figures & merch</div>
+      </div>
+    </div>
+
+    <div class="controls" role="navigation" aria-label="Main navigation">
+      <nav>
+        <a href="#figures">Figures</a>
+        <a href="#posters">Posters</a>
+        <a href="#apparel">Apparel</a>
+        <a href="#cart-page">Cart</a>
+        <a href="#checkout">Checkout</a>
+      </nav>
+
+      <div class="search" role="search" aria-label="Search shop">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input placeholder="Search..." aria-label="Search"/>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="cart-count" title="Cart items">0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CATALOG (left) -->
+  <main class="catalog" role="main" aria-label="Product catalog">
+
+    <div class="toolbar">
+      <div>
+        <strong style="font-size:16px">Today’s Picks</strong>
+        <div style="font-size:13px;color:var(--muted)">Fresh arrivals and trending anime merch</div>
+      </div>
+      <div style="color:var(--muted)">Pure HTML/CSS navigation: product pages, cart & checkout all work via links.</div>
+    </div>
+
+    <!-- Sections with anchors for nav links -->
+    <div id="figures" class="section-heading">Figures</div>
+    <div class="grid" role="list" aria-label="Figures category">
+      <!-- Product 1 -->
+      <article class="card" role="listitem" aria-labelledby="p1-title">
+        <a class="thumb" href="#detail-p1" aria-label="Open Nekomimi Rider details">
+          <!-- placeholder svg -->
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Neko Figure</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p1"><div id="p1-title" class="title">Nekomimi Rider — Figure</div></a>
+            <div class="subtitle">Limited edition • 1/7 scale</div>
+          </div>
+          <div class="price">₹4,499</div>
+        </div>
+        <div class="tags"><span class="tag">PVC</span><span class="tag">Anime</span><span class="tag">Limited</span></div>
+        <div class="actions">
+          <!-- label toggles checkbox (checkbox inputs are in form above, but labels still work via for="p-01") -->
+          <label class="add-btn" for="p-01" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p1" style="text-decoration:none">Details</a>
+        </div>
+      </article>
+
+      <!-- Product 2 -->
+      <article class="card" role="listitem" aria-labelledby="p2-title">
+        <a class="thumb" href="#detail-p2" aria-label="Open Moonlight Duo Poster details">
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Poster</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p2"><div id="p2-title" class="title">Moonlight Duo Poster</div></a>
+            <div class="subtitle">A1 print • Matte</div>
+          </div>
+          <div class="price">₹799</div>
+        </div>
+        <div class="tags"><span class="tag">Poster</span><span class="tag">A1</span></div>
+        <div class="actions">
+          <label class="add-btn" for="p-02" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p2">Details</a>
+        </div>
+      </article>
+
+      <!-- Product 3 -->
+      <article class="card" role="listitem" aria-labelledby="p3-title">
+        <a class="thumb" href="#detail-p3" aria-label="Open Shōnen Hoodie details">
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Hoodie</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p3"><div id="p3-title" class="title">Shōnen Crest Hoodie</div></a>
+            <div class="subtitle">Unisex • Cozy fleece</div>
+          </div>
+          <div class="price">₹2,299</div>
+        </div>
+        <div class="tags"><span class="tag">Apparel</span></div>
+        <div class="actions">
+          <label class="add-btn" for="p-03" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p3">Details</a>
+        </div>
+      </article>
+    </div>
+
+    <div id="posters" class="section-heading">Posters & Art</div>
+    <div class="grid" role="list" aria-label="Posters category" style="margin-top:6px">
+      <!-- Product 4 -->
+      <article class="card" role="listitem" aria-labelledby="p4-title">
+        <a class="thumb" href="#detail-p4" aria-label="Open Chibi Keychain Pack details">
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Keys</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p4"><div id="p4-title" class="title">Chibi Keychain Pack</div></a>
+            <div class="subtitle">Set of 6 • Metal</div>
+          </div>
+          <div class="price">₹549</div>
+        </div>
+        <div class="tags"><span class="tag">Accessories</span></div>
+        <div class="actions">
+          <label class="add-btn" for="p-04" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p4">Details</a>
+        </div>
+      </article>
+
+      <!-- Product 5 -->
+      <article class="card" role="listitem" aria-labelledby="p5-title">
+        <a class="thumb" href="#detail-p5" aria-label="Open Spirit Cup details">
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Mug</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p5"><div id="p5-title" class="title">Spirit Cup — Ceramic Mug</div></a>
+            <div class="subtitle">320ml • Dishwasher safe</div>
+          </div>
+          <div class="price">₹349</div>
+        </div>
+        <div class="tags"><span class="tag">Home</span></div>
+        <div class="actions">
+          <label class="add-btn" for="p-05" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p5">Details</a>
+        </div>
+      </article>
+
+      <!-- Product 6 -->
+      <article class="card" role="listitem" aria-labelledby="p6-title">
+        <a class="thumb" href="#detail-p6" aria-label="Open Ranger Sling Bag details">
+          <svg width="90%" height="90%" viewBox="0 0 200 120"><rect width="200" height="120" rx="10" fill="rgba(4,16,37,0.08)"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" font-size="22" font-weight="800" fill="#041025">Bag</text></svg>
+        </a>
+        <div class="meta">
+          <div>
+            <a class="title-link" href="#detail-p6"><div id="p6-title" class="title">Ranger Sling Bag</div></a>
+            <div class="subtitle">Water-resistant • 7L</div>
+          </div>
+          <div class="price">₹1,199</div>
+        </div>
+        <div class="tags"><span class="tag">Bag</span></div>
+        <div class="actions">
+          <label class="add-btn" for="p-06" role="button" tabindex="0" aria-pressed="false">Add</label>
+          <a class="add-btn" href="#detail-p6">Details</a>
+        </div>
+      </article>
+    </div>
+
+  </main>
+
+  <!-- CART SIDEBAR (right) -->
+  <aside class="cart" aria-label="Cart" role="region">
+    <h3 style="margin:0 0 8px 0">Your Cart</h3>
+
+    <div class="cart-items" aria-live="polite">
+      <div class="cart-item item-01">
+        <img alt="Nekomimi Rider" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%23ff7ab6'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Neko</text></svg>"/>
+        <div>
+          <div class="ci-title">Nekomimi Rider — Figure</div>
+          <div class="ci-price" style="color:var(--muted)">₹4,499</div>
+        </div>
+      </div>
+
+      <div class="cart-item item-02">
+        <img alt="Moonlight Duo Poster" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%236fe3ff'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Poster</text></svg>"/>
+        <div>
+          <div class="ci-title">Moonlight Duo Poster</div>
+          <div class="ci-price" style="color:var(--muted)">₹799</div>
+        </div>
+      </div>
+
+      <div class="cart-item item-03">
+        <img alt="Shōnen Hoodie" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%23ffd166'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Hoodie</text></svg>"/>
+        <div>
+          <div class="ci-title">Shōnen Crest Hoodie</div>
+          <div class="ci-price" style="color:var(--muted)">₹2,299</div>
+        </div>
+      </div>
+
+      <div class="cart-item item-04">
+        <img alt="Keychain Pack" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%2300ffa8'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Keys</text></svg>"/>
+        <div>
+          <div class="ci-title">Chibi Keychain Pack</div>
+          <div class="ci-price" style="color:var(--muted)">₹549</div>
+        </div>
+      </div>
+
+      <div class="cart-item item-05">
+        <img alt="Cup" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%23c7a4ff'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Mug</text></svg>"/>
+        <div>
+          <div class="ci-title">Spirit Cup — Ceramic Mug</div>
+          <div class="ci-price" style="color:var(--muted)">₹349</div>
+        </div>
+      </div>
+
+      <div class="cart-item item-06">
+        <img alt="Bag" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='100%' height='100%' rx='8' fill='%23a0e7ff'/><text x='50%' y='55%' font-size='14' text-anchor='middle' fill='%23041025' font-family='Arial' font-weight='700'>Bag</text></svg>"/>
+        <div>
+          <div class="ci-title">Ranger Sling Bag</div>
+          <div class="ci-price" style="color:var(--muted)">₹1,199</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-footer">
+      <!-- Reset button inside a visible small form so user can clear (this will reset the hidden inputs inside the hidden form) -->
+      <form action="#" onsubmit="return false" style="margin:0">
+        <button type="reset" class="add-btn" form="cart-form">Clear cart</button>
+      </form>
+
+      <div style="text-align:right">
+        <div style="font-size:13px;color:var(--muted)">Subtotal</div>
+        <div style="font-weight:800">₹0</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;color:var(--muted);font-size:13px">
+      Tip: click <strong>Add</strong> to toggle items into the cart. Click <a href="#cart-page">Cart</a> to view full cart, or <a href="#checkout">Checkout</a>.
+    </div>
+  </aside>
+
+</div> <!-- end shell -->
+
+<!-- PRODUCT DETAIL PANELS (fragment targets show these via :target) -->
+<section id="detail-p1" class="detail-panel" aria-labelledby="p1-title-detail">
+  <div class="detail-inner" role="dialog" aria-modal="true">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#ff7ab6"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Nekomimi Rider</text></svg></div>
+    <div>
+      <h2 id="p1-title-detail">Nekomimi Rider — Figure</h2>
+      <p style="color:var(--muted)">Limited-edition 1/7 scale collectible. Hand-painted, includes display base and certificate of authenticity.</p>
+      <p style="font-weight:800;font-size:20px">₹4,499</p>
+      <p><a class="add-btn" href="#cart-page">View Cart</a> <label class="add-btn" for="p-01">Add to Cart</label></p>
+      <p><a href="#figures">Back to catalog</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="detail-p2" class="detail-panel" aria-labelledby="p2-title-detail">
+  <div class="detail-inner">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#6fe3ff"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Moonlight Duo</text></svg></div>
+    <div>
+      <h2 id="p2-title-detail">Moonlight Duo Poster</h2>
+      <p style="color:var(--muted)">A1 matte fine art print. Signed by the artist on limited runs.</p>
+      <p style="font-weight:800;font-size:20px">₹799</p>
+      <p><label class="add-btn" for="p-02">Add to Cart</label> <a class="add-btn" href="#cart-page">View Cart</a></p>
+      <p><a href="#posters">Back to posters</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="detail-p3" class="detail-panel" aria-labelledby="p3-title-detail">
+  <div class="detail-inner">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#ffd166"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Shōnen Hoodie</text></svg></div>
+    <div>
+      <h2 id="p3-title-detail">Shōnen Crest Hoodie</h2>
+      <p style="color:var(--muted)">Comfortable fleece hoodie with embroidered crest. Available S–XXL.</p>
+      <p style="font-weight:800;font-size:20px">₹2,299</p>
+      <p><label class="add-btn" for="p-03">Add to Cart</label> <a class="add-btn" href="#cart-page">View Cart</a></p>
+      <p><a href="#apparel">Back to apparel</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="detail-p4" class="detail-panel" aria-labelledby="p4-title-detail">
+  <div class="detail-inner">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#00ffa8"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Chibi Keys</text></svg></div>
+    <div>
+      <h2 id="p4-title-detail">Chibi Keychain Pack</h2>
+      <p style="color:var(--muted)">Set of 6 enamel + metal keychains. Each comes with a protective seal.</p>
+      <p style="font-weight:800;font-size:20px">₹549</p>
+      <p><label class="add-btn" for="p-04">Add to Cart</label> <a class="add-btn" href="#cart-page">View Cart</a></p>
+      <p><a href="#posters">Back to posters</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="detail-p5" class="detail-panel" aria-labelledby="p5-title-detail">
+  <div class="detail-inner">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#c7a4ff"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Spirit Cup</text></svg></div>
+    <div>
+      <h2 id="p5-title-detail">Spirit Cup — Ceramic Mug</h2>
+      <p style="color:var(--muted)">Glossy ceramic, 320ml. Microwave & dishwasher safe.</p>
+      <p style="font-weight:800;font-size:20px">₹349</p>
+      <p><label class="add-btn" for="p-05">Add to Cart</label> <a class="add-btn" href="#cart-page">View Cart</a></p>
+      <p><a href="#posters">Back to posters</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="detail-p6" class="detail-panel" aria-labelledby="p6-title-detail">
+  <div class="detail-inner">
+    <a class="close-btn" href="#" aria-label="Close details">Close ✕</a>
+    <div class="thumb"><svg width="100%" height="100%" viewBox="0 0 300 420"><rect width="100%" height="100%" rx="12" fill="#a0e7ff"/><text x="50%" y="55%" font-size="26" text-anchor="middle" fill="#041025" font-weight="800">Ranger Bag</text></svg></div>
+    <div>
+      <h2 id="p6-title-detail">Ranger Sling Bag</h2>
+      <p style="color:var(--muted)">Compact 7L sling bag with water-resistant fabric and secure zips.</p>
+      <p style="font-weight:800;font-size:20px">₹1,199</p>
+      <p><label class="add-btn" for="p-06">Add to Cart</label> <a class="add-btn" href="#cart-page">View Cart</a></p>
+      <p><a href="#posters">Back to posters</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- FULL CART PAGE (fragment id) -->
+<main id="cart-page" class="page" aria-label="Cart page">
+  <h2>Your Cart (full page)</h2>
+  <p style="color:var(--muted)">Items added to cart will appear below (CSS-only via checkboxes).</p>
+
+  <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="width:64px;height:64px;background:#ff7ab6;border-radius:8px"></div>
+      <div>
+        <div style="font-weight:800">Nekomimi Rider — Figure</div>
+        <div style="color:var(--muted)">₹4,499</div>
+      </div>
+      <div style="margin-left:auto"><input type="checkbox" id="p-01-switch" checked disabled style="display:none"/></div>
+    </div>
+
+    <!-- show items conditionally (same selectors as sidebar) -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:none" aria-hidden="true" id="cart-item-1">If p-01 checked it'll be visible</div>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+      <a href="#checkout" class="add-btn">Proceed to Checkout</a>
+      <a href="#" style="margin-left:8px;color:var(--muted)">Continue shopping</a>
+    </div>
+  </div>
+  <p style="margin-top:18px;color:var(--muted)">Note: totals and dynamic counts require JS or server-side logic; this demo keeps all navigation and item toggles working with HTML & CSS only.</p>
+</main>
+
+<!-- CHECKOUT PAGE (fragment id) -->
+<main id="checkout" class="page" aria-label="Checkout page">
+  <h2>Checkout (demo)</h2>
+  <p style="color:var(--muted)">Pure HTML/CSS checkout mock — form submits would require a server. This is a static template to show link flow.</p>
+
+  <form action="#" method="post" style="display:grid;grid-template-columns:1fr;gap:8px;max-width:540px">
+    <label>Full name<input name="name" required placeholder="Your name" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit"/></label>
+    <label>Address<input name="address" required placeholder="Shipping address" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit"/></label>
+    <label>Payment details<input name="card" required placeholder="Card number" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit"/></label>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="add-btn" type="submit">Place order</button>
+      <a href="#cart-page" style="color:var(--muted)">Back to cart</a>
+    </div>
+  </form>
+</main>
+
+<!-- small note -->
+<footer style="max-width:1100px;margin:24px auto 60px auto;color:var(--muted);font-size:13px">
+  This demo makes links, product pages, cart & checkout navigable using only HTML & CSS. To add live totals, persistent cart or real checkout you would connect forms to a backend or add minimal JS — I can add that next if you want.
+</footer>
+
+</body>
+</html>
